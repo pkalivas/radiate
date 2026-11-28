@@ -17,19 +17,25 @@ const GOODNESS_FLOOR: f32 = 0.1;
 pub struct SelectConfig<C: Chromosome> {
     pub(crate) count: usize,
     pub(crate) selector: Arc<dyn Select<C>>,
-    pub(crate) names: (&'static str, &'static str),
+    pub(crate) name: &'static str,
+    pub(crate) name_time: &'static str,
+    pub(crate) name_hist: &'static str,
 }
 
 impl<C: Chromosome> SelectConfig<C> {
     pub fn new(
         count: usize,
         selector: Arc<dyn Select<C>>,
-        names: (&'static str, &'static str),
+        name: &'static str,
+        name_time: &'static str,
+        name_hist: &'static str,
     ) -> Self {
         Self {
             count,
             selector,
-            names,
+            name,
+            name_time,
+            name_hist,
         }
     }
 }
@@ -63,6 +69,8 @@ pub struct RecombineStep<C: Chromosome> {
     pub(crate) objective: Objective,
     pub(crate) survivor_counts: VersionedCounts,
     pub(crate) offspring_counts: VersionedCounts,
+    pub(crate) survivor_hist_buff: Vec<usize>,
+    pub(crate) offspring_hist_buff: Vec<usize>,
 }
 
 impl<C: Chromosome> RecombineStep<C> {
@@ -71,12 +79,15 @@ impl<C: Chromosome> RecombineStep<C> {
         offspring: OffspringConfig<C>,
         objective: Objective,
     ) -> Self {
+        let size = survivor.select.count + offspring.select.count;
         Self {
             survivor,
             offspring,
             objective,
             survivor_counts: VersionedCounts::new(),
             offspring_counts: VersionedCounts::new(),
+            survivor_hist_buff: vec![0; size],
+            offspring_hist_buff: vec![0; size],
         }
     }
 }
@@ -132,6 +143,9 @@ where
         ecosystem: &mut Ecosystem<C>,
         metrics: &mut MetricSet,
     ) -> RadiateResult<(Population<C>, Population<C>)> {
+        self.survivor_hist_buff.fill(0);
+        self.offspring_hist_buff.fill(0);
+
         let s_selector = &self.survivor.select;
         let o_selector = &self.offspring.select;
 
@@ -159,6 +173,9 @@ where
             alt.alter(offspring.as_mut(), metrics, generation)?;
         }
 
+        metrics.upsert(self.survivor.select.name_hist, &self.survivor_hist_buff);
+        metrics.upsert(self.offspring.select.name_hist, &self.offspring_hist_buff);
+
         Ok((survivors, offspring))
     }
 
@@ -174,6 +191,9 @@ where
         ecosystem: &mut Ecosystem<C>,
         metrics: &mut MetricSet,
     ) -> RadiateResult<(Population<C>, Population<C>)> {
+        self.survivor_hist_buff.fill(0);
+        self.offspring_hist_buff.fill(0);
+
         let s_selector = &self.survivor.select;
         let o_selector = &self.offspring.select;
 
@@ -248,6 +268,9 @@ where
             }
         }
 
+        metrics.upsert(self.survivor.select.name_hist, &self.survivor_hist_buff);
+        metrics.upsert(self.offspring.select.name_hist, &self.offspring_hist_buff);
+
         Ok((survivors, offspring))
     }
 
@@ -271,8 +294,8 @@ where
     ) -> Vec<usize> {
         let timer = std::time::Instant::now();
         let indices = select.selector.select(population, &self.objective, count);
-        metrics.upsert(select.names.0, indices.len());
-        metrics.upsert(select.names.1, timer.elapsed());
+        metrics.upsert(select.name, indices.len());
+        metrics.upsert(select.name_time, timer.elapsed());
         indices
     }
 
@@ -309,7 +332,7 @@ where
     /// the distribution of selected individuals is spread out in a more interesting way,
     /// the savings become very significant.
     #[inline]
-    fn unioned_walk(&self, ecosystem: &mut Ecosystem<C>) -> (Population<C>, Population<C>) {
+    fn unioned_walk(&mut self, ecosystem: &mut Ecosystem<C>) -> (Population<C>, Population<C>) {
         let mut survivors = Population::with_capacity(self.survivor.select.count);
         let mut offspring = Population::with_capacity(self.offspring.select.count);
 
@@ -324,17 +347,21 @@ where
 
             for _ in 0..total - 1 {
                 if s_left > 0 {
+                    self.survivor_hist_buff[idx] += 1;
                     survivors.push(pop[idx].clone());
                     s_left -= 1;
                 } else {
+                    self.offspring_hist_buff[idx] += 1;
                     offspring.push(pop[idx].clone());
                 }
             }
 
             let moved = pop.swap_remove(idx);
             if s_left > 0 {
+                self.survivor_hist_buff[idx] += 1;
                 survivors.push(moved);
             } else {
+                self.offspring_hist_buff[idx] += 1;
                 offspring.push(moved);
             }
         }

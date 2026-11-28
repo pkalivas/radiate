@@ -159,13 +159,17 @@ pub fn mock_recombine_step<C: Chromosome + Clone>(
     let survivor = SurvivorConfig::new(SelectConfig::new(
         survivor_count,
         Arc::new(TournamentSelector::new(3)),
-        ("test.survivor", "test.survivor.time"),
+        "test.survivor",
+        "test.survivor.time",
+        "test.survivor.hist",
     ));
     let offspring = OffspringConfig::new(
         SelectConfig::new(
             offspring_count,
             Arc::new(BoltzmannSelector::new(4.0)),
-            ("test.offspring", "test.offspring.time"),
+            "test.offspring",
+            "test.offspring.time",
+            "test.offspring.hist",
         ),
         alters,
     );

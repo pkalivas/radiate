@@ -484,21 +484,31 @@ where
         let off_name = offspring_selector.name();
         let offspring_base_name = radiate_utils::intern!(off_name);
         let offspring_time_name = radiate_utils::intern!(format!("{}.time", offspring_base_name));
+        let offspring_hist_name = radiate_utils::intern!(format!("{}.hist", offspring_base_name));
 
         let surv_name = survivor_selector.name();
         let survivor_base_name = radiate_utils::intern!(surv_name);
         let survivor_time_name = radiate_utils::intern!(format!("{}.time", survivor_base_name));
+        let survivor_hist_name = radiate_utils::intern!(format!("{}.hist", survivor_base_name));
+
+        let survivor_count = config.survivor_count();
+        let offspring_count = config.offspring_count();
+        let size = survivor_count + offspring_count;
 
         let survivor_select = SelectConfig {
             selector: survivor_selector,
-            count: config.survivor_count(),
-            names: (survivor_base_name, survivor_time_name),
+            count: survivor_count,
+            name: survivor_base_name,
+            name_time: survivor_time_name,
+            name_hist: survivor_hist_name,
         };
 
         let offspring_select = SelectConfig {
             selector: offspring_selector,
-            count: config.offspring_count(),
-            names: (offspring_base_name, offspring_time_name),
+            count: offspring_count,
+            name: offspring_base_name,
+            name_time: offspring_time_name,
+            name_hist: offspring_hist_name,
         };
 
         let mut recombine_step = RecombineStep {
@@ -512,15 +522,18 @@ where
             objective: config.objective(),
             survivor_counts: VersionedCounts::new(),
             offspring_counts: VersionedCounts::new(),
+            survivor_hist_buff: vec![0; size],
+            offspring_hist_buff: vec![0; size],
         };
 
         Self::add_step_event(config, RECOMBINE_STEP_NAME);
 
-        let recombine_fn = Box::new(move |ctx: &mut EvolutionContext<C, T>| -> Result<()> {
-            recombine_step.execute(ctx.index, &mut ctx.ecosystem, &mut ctx.metrics)
-        });
-
-        Some(EvolutionStep::new(RECOMBINE_STEP_NAME, recombine_fn))
+        Some(EvolutionStep::new(
+            RECOMBINE_STEP_NAME,
+            Box::new(move |ctx: &mut EvolutionContext<C, T>| -> Result<()> {
+                recombine_step.execute(ctx.index, &mut ctx.ecosystem, &mut ctx.metrics)
+            }),
+        ))
     }
 
     fn build_filter_step(config: &EngineConfig<C, T>) -> Option<EvolutionStep<C, T>> {
