@@ -1,4 +1,4 @@
-use radiate::{chromosomes::ContiguousChromosome, prelude::*};
+use radiate::prelude::*;
 
 const MIN_SCORE: f32 = 0.0001;
 const MAX_INDEX: usize = 500;

@@ -2,7 +2,7 @@ use radiate::prelude::*;
 
 const MIN_SCORE: i32 = 0;
 
-fn main() {
+fn main() -> RadiateResult<()> {
     random_provider::seed(42);
 
     let engine = GeneticEngine::builder()
@@ -19,8 +19,9 @@ fn main() {
         .iter()
         .logging()
         .until(|view| view.score().as_i32() == MIN_SCORE || view.seconds() >= 3.0)
-        .last()
-        .unwrap();
+        .last()?;
 
     println!("{:?}", result);
+
+    Ok(())
 }
