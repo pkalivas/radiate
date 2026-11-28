@@ -1,8 +1,8 @@
 //! A one-bit signal split into a write half ([`Flag`]) and a read half
-//! ([`Signal`]).
+//! ([`FlagReader`]).
 //!
-//! The owner keeps the [`Flag`] and lends out as many [`Signal`]s as it likes.
-//! A `Signal` can only observe, so whoever holds one can loop on it
+//! The owner keeps the [`Flag`] and lends out as many [`FlagReader`]s as it likes.
+//! A `FlagReader` can only observe, so whoever holds one can loop on it
 //! (`while !signal.is_raised() { .. }`) but can never raise or lower it,
 //! and so can never bypass whatever the owner does alongside the write
 //! (notifying a condvar, removing a queue entry, publishing an event).
@@ -12,7 +12,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-/// Write half. Raising it is visible to every [`Signal`] lent from it.
+/// Write half. Raising it is visible to every [`FlagReader`] lent from it.
 ///
 /// `Clone` hands out more *write* capability; owners that need to pair the
 /// write with a side effect should keep the `Flag` private and expose their
