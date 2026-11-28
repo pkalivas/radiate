@@ -1,4 +1,4 @@
-use radiate::*;
+use radiate::prelude::*;
 
 const MAX_INDEX: usize = 5000;
 const MIN_SCORE: f32 = 0.01;
@@ -14,8 +14,6 @@ fn main() {
             Op::sub(),
             Op::mul(),
             Op::div(),
-            // Op::sum(),
-            // Op::sigmoid(),
         ],
         Output => Op::sigmoid()
     ];

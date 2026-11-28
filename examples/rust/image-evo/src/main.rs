@@ -6,6 +6,7 @@ mod mutator;
 mod polygon;
 mod problem;
 
+// Based on:
 // https://medium.com/@sebastian.charmot/genetic-algorithm-for-image-recreation-4ca546454aaa
 
 const NUM_GENES: usize = 175;

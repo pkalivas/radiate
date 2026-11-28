@@ -22,7 +22,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub const DEFAULT_RENDER_INTERVAL: Duration = Duration::from_millis(100);
+const DEFAULT_RENDER_INTERVAL: Duration = Duration::from_millis(100);
 
 pub struct GenerationEvent<C>
 where
@@ -120,8 +120,8 @@ where
         }
     }
 
-    pub fn dispatcher(&self) -> channel::Sender<InputEvent<C>> {
-        self.channel.dispatcher()
+    pub fn tx(&self) -> channel::Sender<InputEvent<C>> {
+        self.channel.tx()
     }
 
     pub fn run(mut self, mut terminal: Terminal<CrosstermBackend<io::Stdout>>) -> Result<()> {

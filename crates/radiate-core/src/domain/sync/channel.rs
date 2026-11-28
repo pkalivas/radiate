@@ -1,25 +1,22 @@
 use crossbeam::channel;
 
 pub struct CommandChannel<T> {
-    sender: channel::Sender<T>,
-    receiver: channel::Receiver<T>,
+    tx: channel::Sender<T>,
+    rx: channel::Receiver<T>,
 }
 
 impl<T> CommandChannel<T> {
     pub fn new() -> Self {
         let (tx, rx) = crossbeam::channel::unbounded();
-        Self {
-            sender: tx,
-            receiver: rx,
-        }
+        Self { tx, rx }
     }
 
-    pub fn dispatcher(&self) -> channel::Sender<T> {
-        self.sender.clone()
+    pub fn tx(&self) -> channel::Sender<T> {
+        self.tx.clone()
     }
 
     pub fn next(&self) -> Result<T, channel::RecvError> {
-        self.receiver.recv()
+        self.rx.recv()
     }
 }
 
@@ -33,7 +30,7 @@ impl<T> Iterator for CommandChannel<T> {
     type Item = T;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.receiver.recv().ok()
+        self.rx.recv().ok()
     }
 }
 
@@ -54,7 +51,7 @@ mod tests {
     #[test]
     fn test_command_channel() {
         let channel: CommandChannel<i32> = CommandChannel::new();
-        let dispatcher = channel.dispatcher();
+        let dispatcher = channel.tx();
         dispatcher.send(42).unwrap();
         assert_eq!(channel.next().unwrap(), 42);
     }
@@ -62,7 +59,7 @@ mod tests {
     #[test]
     fn test_command_channel_iterator() {
         let channel: CommandChannel<i32> = CommandChannel::new();
-        let dispatcher = channel.dispatcher();
+        let dispatcher = channel.tx();
         dispatcher.send(1).unwrap();
         dispatcher.send(2).unwrap();
 

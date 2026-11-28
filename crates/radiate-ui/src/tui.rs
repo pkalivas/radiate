@@ -17,7 +17,7 @@ where
     T: Clone + Send + Sync + 'static,
 {
     sync: ThreadSync,
-    dispatcher: channel::Sender<InputEvent<C>>,
+    tx: channel::Sender<InputEvent<C>>,
     app_thread: Option<std::thread::JoinHandle<Result<()>>>,
     key_thread: Option<std::thread::JoinHandle<Result<()>>>,
     _marker: std::marker::PhantomData<T>,
@@ -31,7 +31,7 @@ where
     pub fn new(sync: ThreadSync) -> Self {
         radiate_engines::disable_logging();
         let app = App::new(sync.clone());
-        let (dispatch_one, dispatch_two) = app.dispatcher().into_pair();
+        let (tx_one, tx_two) = app.tx().into_pair();
         let stop_flag = sync.stop_flag();
 
         let app_thread = std::thread::spawn(move || {
@@ -45,7 +45,7 @@ where
             while !stop_flag.is_raised() {
                 if crossterm::event::poll(KEY_REPEAT_DELAY)? {
                     let event = crossterm::event::read()?;
-                    dispatch_two
+                    tx_two
                         .send(InputEvent::Crossterm(event))
                         .context("Failed to send Crossterm event")?;
                 }
@@ -56,7 +56,7 @@ where
 
         Self {
             sync,
-            dispatcher: dispatch_one,
+            tx: tx_one,
             app_thread: Some(app_thread),
             key_thread: Some(key_thread),
             _marker: std::marker::PhantomData,
@@ -81,7 +81,7 @@ where
         ];
 
         for subscription in subs {
-            self.dispatcher
+            self.tx
                 .send(InputEvent::Subscription(subscription))
                 .context("Failed to send subscription")
                 .unwrap();
@@ -97,7 +97,7 @@ where
     T: Clone + Send + Sync + 'static,
 {
     fn handle(&mut self, event: &EngineStart<C>, _: &EventContext<'_, Self>) {
-        self.dispatcher
+        self.tx
             .send(InputEvent::EngineStart(event.front.clone()))
             .context("Failed to send EngineStart event")
             .unwrap();
@@ -110,7 +110,7 @@ where
     T: Clone + Send + Sync + 'static,
 {
     fn handle(&mut self, event: &GenerationSnapshot<C, T>, _: &EventContext<'_, Self>) {
-        self.dispatcher
+        self.tx
             .send(InputEvent::EpochComplete(GenerationEvent::from(event)))
             .context("Failed to send GenerationSnapshot event")
             .unwrap();
@@ -123,7 +123,7 @@ where
     T: Clone + Send + Sync + 'static,
 {
     fn handle(&mut self, event: &Improvement<T>, _: &EventContext<'_, Self>) {
-        self.dispatcher
+        self.tx
             .send(InputEvent::Improvement(ImprovementEvent::from(event)))
             .context("Failed to send Improvement event")
             .unwrap();
@@ -136,7 +136,7 @@ where
     T: Clone + Send + Sync + 'static,
 {
     fn handle(&mut self, event: &LogEvent, _: &EventContext<'_, Self>) {
-        self.dispatcher
+        self.tx
             .send(InputEvent::Log(event.clone()))
             .context("Failed to send LogEvent")
             .unwrap();
@@ -149,7 +149,7 @@ where
     T: Clone + Send + Sync + 'static,
 {
     fn handle(&mut self, event: &StreamEvent<StreamSnapshot>, _: &EventContext<'_, Self>) {
-        self.dispatcher
+        self.tx
             .send(InputEvent::Stream(event.0.clone()))
             .context("Failed to send StreamSnapshot event")
             .unwrap();
@@ -162,7 +162,7 @@ where
     T: Clone + Send + Sync + 'static,
 {
     fn handle(&mut self, event: &StreamEvent<StreamClosed>, _: &EventContext<'_, Self>) {
-        self.dispatcher
+        self.tx
             .send(InputEvent::Stream(event.0.0.clone()))
             .context("Failed to send StreamClosed event")
             .unwrap();
@@ -176,7 +176,7 @@ where
 {
     fn drop(&mut self) {
         if !self.sync.is_stopped() {
-            self.dispatcher.send(InputEvent::EngineStop).unwrap();
+            self.tx.send(InputEvent::EngineStop).unwrap();
         }
 
         self.sync.set_paused(false);
