@@ -90,7 +90,7 @@ arc-swap = "1.9.5"
 hashbrown = { version = "0.17.2" }
 crossterm = "0.29"
 ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
-tui-piechart = "1.4.4"
+tui-piechart = "1.4.5"
 color-eyre = "0.6.3"
 num-traits = "0.2.19"
 num-order = "1.2.0"

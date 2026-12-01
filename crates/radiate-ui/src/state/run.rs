@@ -1,6 +1,5 @@
-use std::time::{Duration, Instant};
-
 use radiate_engines::{FlagReader, Subscription};
+use std::time::{Duration, Instant};
 
 pub struct RunState {
     pub engine: bool,
@@ -18,7 +17,7 @@ impl RunState {
     pub fn is_paused(&self) -> bool {
         self.pause_flag
             .as_ref()
-            .map_or(false, |flag| flag.is_raised())
+            .is_some_and(|flag| flag.is_raised())
     }
 }
 
