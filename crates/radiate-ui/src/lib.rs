@@ -21,10 +21,8 @@ where
     T: Clone + Send + Sync + 'static,
 {
     fn ui(self) -> Self {
-        let context = self.context();
-
-        let handle = Tui::<C, T>::new(context.sync());
-
+        let sync = self.context().sync();
+        let handle = Tui::<C, T>::new(sync);
         self.attach(handle).logging()
     }
 

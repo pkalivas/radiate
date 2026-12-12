@@ -13,10 +13,9 @@ pub use metric::*;
 use radiate_core::{Chromosome, Ecosystem, MetricSet, SmallStr};
 use radiate_error::Result;
 
+use crate::EvolutionContext;
 pub use recombine::*;
 pub use speciate::*;
-
-use crate::EvolutionContext;
 
 type EvolutionAction<C, T> = Box<dyn FnMut(&mut EvolutionContext<C, T>) -> Result<()> + Send>;
 
